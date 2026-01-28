@@ -53,35 +53,26 @@ void Block::setText(String text) {
 
 void Block::init() {
   Locator::getEventBus()->subscribe(this);
-  Locator::getDisplay()->drawRGBBitmap(_x, _y, BLOCK, _width, _height);
-  setTextBlock();  
+  idle();
+  draw();
 }
 
 void Block::update() {
 
   if (_state == IDLE && _lastState != _state) {
-    Locator::getDisplay()->drawRGBBitmap(_x, _y, BLOCK, _width, _height);
-
-    setTextBlock();
-
+    draw();
     _lastState= _state;
 
   } else if (_state == HIT) {
     
     if (millis() - lastMillis >= 60) {
-
-      // Serial.print("BLOCK Y = ");
-      // Serial.println(_y);
-      
-      Locator::getDisplay()->fillRect(_x, _y, _width, _height, SKY_COLOR);
+      Locator::getDisplay()->fillRect(_x, _y, _width, _height, _skyColor);
       
       _y = _y + (MOVE_PACE * (direction == UP ? -1 : 1));
  
-      Locator::getDisplay()->drawRGBBitmap(_x, _y, BLOCK, _width, _height);
-      setTextBlock();
+      draw();
                  
       if (floor(_firstY - _y) >= MAX_MOVE_HEIGHT) {
-        // Serial.println("DOWN");
         direction = DOWN;
       }
 
@@ -95,20 +86,22 @@ void Block::update() {
   }
 }
 
+void Block::draw() {
+  ImageUtils::drawTransparent(_x, _y, BLOCK, _width, _height, _skyColor);
+  setTextBlock();
+}
 
-void Block::execute(EventType event, Sprite* caller) {
-  //Serial.println("Checking collision");
-
-  if (event == EventType::MOVE) {
+void Block::execute(EventType event, Sprite* caller, uint16_t value) {
+  if (event == SKY_COLOR_CHANGED) {
+    _skyColor = value;
+  } else if (event == EventType::MOVE) {
     if (this->collidedWith(caller)) {
       Serial.println("Collision detected");
       hit();
       Locator::getEventBus()->broadcast(EventType::COLLISION, this);
     }
   }
-  
 }
-
 
 const char* Block::name() {
   return "BLOCK";
